@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ficha Médica – Registro de Pacientes</title>
+<style>
+  :root{
+    --teal-900:#123a3a;
+    --teal-700:#1b5757;
+    --teal-600:#227070;
+    --teal-100:#e4f0ef;
+    --slate-700:#3c4a4a;
+    --slate-500:#6b7a7a;
+    --slate-200:#dde5e4;
+    --bg:#f5f8f7;
+    --white:#ffffff;
+    --error:#a3312a;
+    --error-bg:#fbeceb;
+    --success:#1b6b3a;
+    --success-bg:#e9f6ee;
+    --focus:#0d7a86;
+    --radius:6px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:var(--bg);
+    color:var(--slate-700);
+    line-height:1.5;
+  }
+
+  header.app-header{
+    background:var(--teal-900);
+    color:var(--white);
+    padding:18px 28px;
+    border-bottom:4px solid var(--teal-600);
+  }
+  header.app-header h1{
+    margin:0;
+    font-size:1.4rem;
+    font-weight:600;
+    letter-spacing:.2px;
+  }
+  header.app-header p{
+    margin:4px 0 0;
+    font-size:.85rem;
+    color:var(--teal-100);
+  }
+
+  main{
+    max-width:960px;
+    margin:0 auto;
+    padding:24px 20px 60px;
+  }
+
+  /* ---------- Pantalla inicial ---------- */
+  .pantalla-inicial{
+    background:var(--white);
+    border:1px solid var(--slate-200);
+    border-radius:var(--radius);
+    padding:40px 30px;
+    text-align:center;
+  }
+  .pantalla-inicial h2{
+    margin-top:0;
+    color:var(--teal-900);
+  }
+  .pantalla-inicial p{
+    color:var(--slate-500);
+    max-width:520px;
+    margin:0 auto 24px;
+  }
+
+  button{
+    font-family:inherit;
+    cursor:pointer;
+  }
+
+  .btn{
+    border:none;
+    border-radius:var(--radius);
+    padding:11px 22px;
+    font-size:.95rem;
+    font-weight:600;
+    transition:background .15s ease;
+  }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:1px;
+  }
+  .btn-primary{ background:var(--teal-600); color:var(--white); }
+  .btn-primary:hover{ background:var(--teal-700); }
+  .btn-secondary{ background:var(--slate-200); color:var(--slate-700); }
+  .btn-secondary:hover{ background:#c9d4d3; }
+  .btn-danger{ background:var(--white); color:var(--error); border:1px solid var(--error); }
+  .btn-danger:hover{ background:var(--error-bg); }
+
+  /* ---------- Formulario ---------- */
+  fieldset.seccion{
+    background:var(--white);
+    border:1px solid var(--slate-200);
+    border-radius:var(--radius);
+    padding:20px 22px 8px;
+    margin-bottom:20px;
+  }
+  fieldset.seccion legend{
+    padding:0 8px;
+    font-weight:600;
+    color:var(--teal-900);
+    font-size:1rem;
+  }
+
+  .campo{
+    margin-bottom:16px;
+  }
+  .campo label{
+    display:block;
+    font-size:.88rem;
+    font-weight:600;
+    margin-bottom:5px;
+    color:var(--slate-700);
+  }
+  .campo input,
+  .campo select,
+  .campo textarea{
+    width:100%;
+    padding:9px 11px;
+    border:1px solid var(--slate-200);
+    border-radius:var(--radius);
+    font-size:.95rem;
+    color:var(--slate-700);
+    background:var(--white);
+  }
+  .campo input.campo-invalido,
+  .campo select.campo-invalido,
+  .campo textarea.campo-invalido{
+    border-color:var(--error);
+    background:var(--error-bg);
+  }
+  .mensaje-error{
+    display:block;
+    color:var(--error);
+    font-size:.82rem;
+    margin-top:5px;
+    font-weight:600;
+  }
+  .contador-caracteres{
+    display:block;
+    font-size:.78rem;
+    color:var(--slate-500);
+    margin-top:4px;
+  }
+
+  .fila-dos{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  @media (max-width:640px){
+    .fila-dos{ grid-template-columns:1fr; }
+  }
+
+  .acciones{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    margin:8px 0 26px;
+  }
+
+  .aviso-global{
+    padding:12px 16px;
+    border-radius:var(--radius);
+    font-weight:600;
+    margin-bottom:18px;
+    font-size:.92rem;
+  }
+  .aviso-exito{ background:var(--success-bg); color:var(--success); border:1px solid var(--success); }
+  .aviso-error{ background:var(--error-bg); color:var(--error); border:1px solid var(--error); }
+  .aviso-oculto{ display:none; }
+
+  /* ---------- Búsqueda ---------- */
+  .buscar-fila{
+    display:flex;
+    gap:10px;
+    align-items:flex-end;
+    flex-wrap:wrap;
+  }
+  .buscar-fila .campo{
+    flex:1;
+    min-width:220px;
+    margin-bottom:0;
+  }
+
+  .resultado-item{
+    border:1px solid var(--slate-200);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    margin-top:12px;
+    background:var(--teal-100);
+  }
+  .resultado-item strong{ color:var(--teal-900); }
+  .resultado-item p{ margin:3px 0; font-size:.88rem; }
+
+  #resultadosBusqueda{ margin-top:6px; }
+
+  /* ---------- Modal de confirmación ---------- */
+  .fondo-modal{
+    position:fixed;
+    inset:0;
+    background:rgba(18,58,58,.45);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:16px;
+  }
+  .fondo-modal.visible{ display:flex; }
+  .caja-modal{
+    background:var(--white);
+    border-radius:var(--radius);
+    max-width:420px;
+    width:100%;
+    padding:22px 24px;
+    box-shadow:0 8px 30px rgba(0,0,0,.2);
+  }
+  .caja-modal p{
+    margin:0 0 20px;
+    color:var(--slate-700);
+    font-size:.95rem;
+  }
+  .caja-modal .acciones-modal{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+
+  .oculto{ display:none !important; }
+
+  footer.app-footer{
+    text-align:center;
+    font-size:.78rem;
+    color:var(--slate-500);
+    padding:20px 0 30px;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Ficha Médica – Registro de Pacientes</h1>
+  <p>Aplicación académica para prácticas de Testing, Verificación y Validación de Software. Datos ficticios únicamente.</p>
+</header>
+
+<main>
+
+  <!-- ===================== PANTALLA INICIAL ===================== -->
+  <section id="pantallaInicial" class="pantalla-inicial">
+    <h2>Bienvenido/a</h2>
+    <p>Esta aplicación permite registrar fichas médicas ficticias de pacientes, con validación completa de datos, detección de duplicados y búsqueda por apellido.</p>
+    <button type="button" id="btnIrFormulario" class="btn btn-primary">Ir al formulario de registro</button>
+  </section>
+
+  <!-- ===================== PANTALLA PRINCIPAL ===================== -->
+  <section id="pantallaFormulario" class="oculto">
+
+    <div id="avisoGlobal" class="aviso-global aviso-oculto" role="alert" aria-live="assertive"></div>
+
+    <form id="formFicha" novalidate>
+
+      <fieldset class="seccion">
+        <legend>Datos personales</legend>
+
+        <div class="campo">
+          <label for="rut">RUT</label>
+          <input type="text" id="rut" name="rut" placeholder="12.345.678-5" autocomplete="off">
+          <span class="mensaje-error oculto" id="errorRut"></span>
+        </div>
+
+        <div class="fila-dos">
+          <div class="campo">
+            <label for="nombres">Nombres</label>
+            <input type="text" id="nombres" name="nombres" placeholder="María José" autocomplete="off">
+            <span class="mensaje-error oculto" id="errorNombres"></span>
+          </div>
+          <div class="campo">
+            <label for="apellidos">Apellidos</label>
+            <input type="text" id="apellidos" name="apellidos" placeholder="González Soto" autocomplete="off">
+            <span class="mensaje-error oculto" id="errorApellidos"></span>
+          </div>
+        </div>
+
+        <div class="fila-dos">
+          <div class="campo">
+            <label for="fechaNacimiento">Fecha de nacimiento</label>
+            <input type="date" id="fechaNacimiento" name="fechaNacimiento">
+            <span class="mensaje-error oculto" id="errorFechaNacimiento"></span>
+          </div>
+          <div class="campo">
+            <label for="estadoCivil">Estado civil</label>
+            <select id="estadoCivil" name="estadoCivil">
+              <option value="">Seleccione una opción</option>
+              <option value="soltero">Soltero/a</option>
+              <option value="casado">Casado/a</option>
+              <option value="divorciado">Divorciado/a</option>
+              <option value="viudo">Viudo/a</option>
+            </select>
+            <span class="mensaje-error oculto" id="errorEstadoCivil"></span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="seccion">
+        <legend>Datos de contacto</legend>
+
+        <div class="campo">
+          <label for="direccion">Dirección</label>
+          <input type="text" id="direccion" name="direccion" placeholder="Av. Siempre Viva 123" autocomplete="off">
+          <span class="mensaje-error oculto" id="errorDireccion"></span>
+        </div>
+
+        <div class="fila-dos">
+          <div class="campo">
+            <label for="ciudad">Ciudad</label>
+            <input type="text" id="ciudad" name="ciudad" placeholder="Santiago" autocomplete="off">
+            <span class="mensaje-error oculto" id="errorCiudad"></span>
+          </div>
+          <div class="campo">
+            <label for="telefono">Teléfono</label>
+            <input type="text" id="telefono" name="telefono" placeholder="912345678" autocomplete="off">
+            <span class="mensaje-error oculto" id="errorTelefono"></span>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="email">Correo electrónico</label>
+          <input type="text" id="email" name="email" placeholder="juan.perez@example.com" autocomplete="off">
+          <span class="mensaje-error oculto" id="errorEmail"></span>
+        </div>
+      </fieldset>
+
+      <fieldset class="seccion">
+        <legend>Información adicional</legend>
+        <div class="campo">
+          <label for="comentarios">Comentarios (opcional)</label>
+          <textarea id="comentarios" name="comentarios" rows="4" maxlength="500"></textarea>
+          <span class="contador-caracteres" id="contadorComentarios">0 / 500 caracteres</span>
+          <span class="mensaje-error oculto" id="errorComentarios"></span>
+        </div>
+      </fieldset>
+
+      <div class="acciones">
+        <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar</button>
+        <button type="button" id="btnLimpiar" class="btn btn-secondary">Limpiar</button>
+        <button type="button" id="btnCerrar" class="btn btn-danger">Cerrar</button>
+      </div>
+    </form>
+
+    <fieldset class="seccion">
+      <legend>Búsqueda de registros</legend>
+      <div class="buscar-fila">
+        <div class="campo">
+          <label for="apellidoBusqueda">Apellido</label>
+          <input type="text" id="apellidoBusqueda" placeholder="Ingrese un apellido" autocomplete="off">
+        </div>
+        <button type="button" id="btnBuscar" class="btn btn-primary">Buscar</button>
+      </div>
+      <div id="mensajeBusqueda" class="mensaje-error oculto" role="status" aria-live="polite"></div>
+      <div id="resultadosBusqueda" aria-live="polite"></div>
+    </fieldset>
+
+  </section>
+
+</main>
+
+<footer class="app-footer">Aplicación desarrollada con fines académicos · Datos ficticios · Almacenamiento local del navegador</footer>
+
+<!-- ===================== MODAL DE CONFIRMACIÓN ===================== -->
+<div class="fondo-modal" id="fondoModal">
+  <div class="caja-modal" role="dialog" aria-modal="true" aria-labelledby="textoModal">
+    <p id="textoModal"></p>
+    <div class="acciones-modal">
+      <button type="button" id="btnModalCancelar" class="btn btn-secondary">Cancelar</button>
+      <button type="button" id="btnModalAceptar" class="btn btn-primary">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CLAVE_ALMACENAMIENTO = "fichaMedica_registros";
+
+  /* ========================================================
+     UTILIDADES DE ALMACENAMIENTO (localStorage)
+  ======================================================== */
+  function obtenerRegistros(){
+    var datos = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+    if(!datos) return [];
+    try{
+      var arr = JSON.parse(datos);
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){
+      return [];
+    }
+  }
+
+  function guardarRegistros(lista){
+    localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(lista));
+  }
+
+  function normalizarRut(rut){
+    return rut.replace(/\./g, "").replace(/\s/g, "").toUpperCase();
+  }
+
+  /* ========================================================
+     MODAL DE CONFIRMACIÓN GENÉRICO
+  ======================================================== */
+  var fondoModal = document.getElementById("fondoModal");
+  var textoModal = document.getElementById("textoModal");
+  var btnModalAceptar = document.getElementById("btnModalAceptar");
+  var btnModalCancelar = document.getElementById("btnModalCancelar");
+  var callbackAceptar = null;
+  var callbackCancelar = null;
+
+  function mostrarConfirmacion(mensaje, alAceptar, alCancelar){
+    textoModal.textContent = mensaje;
+    callbackAceptar = alAceptar || null;
+    callbackCancelar = alCancelar || null;
+    fondoModal.classList.add("visible");
+    btnModalAceptar.focus();
+  }
+
+  function cerrarModal(){
+    fondoModal.classList.remove("visible");
+    callbackAceptar = null;
+    callbackCancelar = null;
+  }
+
+  btnModalAceptar.addEventListener("click", function(){
+    var cb = callbackAceptar;
+    cerrarModal();
+    if(cb) cb();
+  });
+
+  btnModalCancelar.addEventListener("click", function(){
+    var cb = callbackCancelar;
+    cerrarModal();
+    if(cb) cb();
+  });
+
+  fondoModal.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      var cb = callbackCancelar;
+      cerrarModal();
+      if(cb) cb();
+    }
+  });
+
+  /* ========================================================
+     AVISOS GLOBALES (éxito / error tras acciones)
+  ======================================================== */
+  var avisoGlobal = document.getElementById("avisoGlobal");
+
+  function mostrarAviso(mensaje, tipo){
+    avisoGlobal.textContent = mensaje;
+    avisoGlobal.className = "aviso-global " + (tipo === "exito" ? "aviso-exito" : "aviso-error");
+    avisoGlobal.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  function ocultarAviso(){
+    avisoGlobal.className = "aviso-global aviso-oculto";
+    avisoGlobal.textContent = "";
+  }
+
+  /* ========================================================
+     NAVEGACIÓN ENTRE PANTALLAS
+  ======================================================== */
+  var pantallaInicial = document.getElementById("pantallaInicial");
+  var pantallaFormulario = document.getElementById("pantallaFormulario");
+
+  document.getElementById("btnIrFormulario").addEventListener("click", function(){
+    pantallaInicial.classList.add("oculto");
+    pantallaFormulario.classList.remove("oculto");
+    document.getElementById("rut").focus();
+  });
+
+  /* ========================================================
+     VALIDACIONES
+  ======================================================== */
+
+  // --- RUT chileno con cálculo real de dígito verificador ---
+  function calcularDigitoVerificador(cuerpo){
+    var suma = 0;
+    var multiplo = 2;
+    for(var i = cuerpo.length - 1; i >= 0; i--){
+      suma += parseInt(cuerpo.charAt(i), 10) * multiplo;
+      multiplo = (multiplo === 7) ? 2 : multiplo + 1;
+    }
+    var resto = 11 - (suma % 11);
+    if(resto === 11) return "0";
+    if(resto === 10) return "K";
+    return String(resto);
+  }
+
+  function validarRut(valorOriginal){
+    var valor = normalizarRut((valorOriginal || "").trim());
+    if(valor === ""){
+      return {valido:false, mensaje:"El RUT es obligatorio."};
+    }
+    var formatoOk = /^\d{7,8}-[0-9K]$/.test(valor);
+    if(!formatoOk){
+      return {valido:false, mensaje:"Formato de RUT inválido. Use el formato 12.345.678-5."};
+    }
+    var partes = valor.split("-");
+    var cuerpo = partes[0];
+    var dvIngresado = partes[1];
+    var dvCalculado = calcularDigitoVerificador(cuerpo);
+    if(dvCalculado !== dvIngresado){
+      return {valido:false, mensaje:"RUT inválido. Verifique el dígito verificador."};
+    }
+    return {valido:true, mensaje:"", rutNormalizado:cuerpo + "-" + dvIngresado};
+  }
+
+  // --- Nombres y apellidos: letras españolas, espacios, compuestos ---
+  var REGEX_TEXTO_LETRAS = /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+(\s[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+)*$/;
+
+  function validarNombres(valor){
+    var v = (valor || "").trim();
+    if(v === ""){
+      return {valido:false, mensaje:"El nombre es obligatorio."};
+    }
+    if(!REGEX_TEXTO_LETRAS.test(v)){
+      return {valido:false, mensaje:"El nombre solo puede contener letras y espacios."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  function validarApellidos(valor){
+    var v = (valor || "").trim();
+    if(v === ""){
+      return {valido:false, mensaje:"El apellido es obligatorio."};
+    }
+    if(!REGEX_TEXTO_LETRAS.test(v)){
+      return {valido:false, mensaje:"El apellido solo puede contener letras y espacios."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Dirección: letras, números, espacios y puntuación habitual ---
+  var REGEX_DIRECCION = /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9°ºÁ.,#\-\s]+$/;
+
+  function validarDireccion(valor){
+    var v = (valor || "").trim();
+    if(v === ""){
+      return {valido:false, mensaje:"La dirección es obligatoria."};
+    }
+    if(!REGEX_DIRECCION.test(v)){
+      return {valido:false, mensaje:"La dirección contiene caracteres no permitidos."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Ciudad: letras, espacios, tildes ---
+  function validarCiudad(valor){
+    var v = (valor || "").trim();
+    if(v === ""){
+      return {valido:false, mensaje:"La ciudad es obligatoria."};
+    }
+    if(!REGEX_TEXTO_LETRAS.test(v)){
+      return {valido:false, mensaje:"La ciudad solo puede contener letras y espacios."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Teléfono chileno: 9 dígitos (celular) u 8-9 dígitos en general ---
+  function validarTelefono(valor){
+    var v = (valor || "").trim().replace(/\s/g, "");
+    if(v === ""){
+      return {valido:false, mensaje:"El teléfono es obligatorio."};
+    }
+    if(!/^[0-9]+$/.test(v)){
+      return {valido:false, mensaje:"El teléfono solo puede contener números."};
+    }
+    if(v.length < 8 || v.length > 9){
+      return {valido:false, mensaje:"El teléfono debe tener entre 8 y 9 dígitos (ej: 912345678)."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Email ---
+  var REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function validarEmail(valor){
+    var v = (valor || "").trim();
+    if(v === ""){
+      return {valido:false, mensaje:"El correo electrónico es obligatorio."};
+    }
+    if(/\s/.test(v)){
+      return {valido:false, mensaje:"El correo electrónico no puede contener espacios."};
+    }
+    if(!REGEX_EMAIL.test(v)){
+      return {valido:false, mensaje:"El formato del correo electrónico no es válido."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Fecha de nacimiento ---
+  function validarFechaNacimiento(valor){
+    if(!valor){
+      return {valido:false, mensaje:"La fecha de nacimiento es obligatoria."};
+    }
+    var fecha = new Date(valor + "T00:00:00");
+    if(isNaN(fecha.getTime())){
+      return {valido:false, mensaje:"La fecha ingresada no es válida."};
+    }
+    var hoy = new Date();
+    hoy.setHours(0,0,0,0);
+    if(fecha.getTime() > hoy.getTime()){
+      return {valido:false, mensaje:"La fecha de nacimiento no puede ser futura."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Estado civil ---
+  function validarEstadoCivil(valor){
+    if(!valor){
+      return {valido:false, mensaje:"Debe seleccionar un estado civil."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  // --- Comentarios (opcional, máx 500) ---
+  function validarComentarios(valor){
+    var v = valor || "";
+    if(v.length > 500){
+      return {valido:false, mensaje:"Los comentarios no pueden superar los 500 caracteres."};
+    }
+    return {valido:true, mensaje:""};
+  }
+
+  /* ========================================================
+     MOSTRAR / OCULTAR ERRORES POR CAMPO
+  ======================================================== */
+  function mostrarErrorCampo(idCampo, idError, mensaje){
+    var campo = document.getElementById(idCampo);
+    var error = document.getElementById(idError);
+    campo.classList.add("campo-invalido");
+    error.textContent = mensaje;
+    error.classList.remove("oculto");
+  }
+
+  function ocultarErrorCampo(idCampo, idError){
+    var campo = document.getElementById(idCampo);
+    var error = document.getElementById(idError);
+    campo.classList.remove("campo-invalido");
+    error.textContent = "";
+    error.classList.add("oculto");
+  }
+
+  /* ========================================================
+     CONTADOR DE CARACTERES - COMENTARIOS
+  ======================================================== */
+  var comentariosInput = document.getElementById("comentarios");
+  var contadorComentarios = document.getElementById("contadorComentarios");
+  comentariosInput.addEventListener("input", function(){
+    var largo = comentariosInput.value.length;
+    contadorComentarios.textContent = largo + " / 500 caracteres";
+  });
+
+  /* ========================================================
+     VALIDACIÓN COMPLETA DEL FORMULARIO
+  ======================================================== */
+  function validarFormularioCompleto(){
+    var esValido = true;
+    var valores = {};
+
+    var resRut = validarRut(document.getElementById("rut").value);
+    if(!resRut.valido){ mostrarErrorCampo("rut","errorRut",resRut.mensaje); esValido = false; }
+    else { ocultarErrorCampo("rut","errorRut"); valores.rut = resRut.rutNormalizado; }
+
+    var resNombres = validarNombres(document.getElementById("nombres").value);
+    if(!resNombres.valido){ mostrarErrorCampo("nombres","errorNombres",resNombres.mensaje); esValido = false; }
+    else { ocultarErrorCampo("nombres","errorNombres"); valores.nombres = document.getElementById("nombres").value.trim(); }
+
+    var resApellidos = validarApellidos(document.getElementById("apellidos").value);
+    if(!resApellidos.valido){ mostrarErrorCampo("apellidos","errorApellidos",resApellidos.mensaje); esValido = false; }
+    else { ocultarErrorCampo("apellidos","errorApellidos"); valores.apellidos = document.getElementById("apellidos").value.trim(); }
+
+    var resDireccion = validarDireccion(document.getElementById("direccion").value);
+    if(!resDireccion.valido){ mostrarErrorCampo("direccion","errorDireccion",resDireccion.mensaje); esValido = false; }
+    else { ocultarErrorCampo("direccion","errorDireccion"); valores.direccion = document.getElementById("direccion").value.trim(); }
+
+    var resCiudad = validarCiudad(document.getElementById("ciudad").value);
+    if(!resCiudad.valido){ mostrarErrorCampo("ciudad","errorCiudad",resCiudad.mensaje); esValido = false; }
+    else { ocultarErrorCampo("ciudad","errorCiudad"); valores.ciudad = document.getElementById("ciudad").value.trim(); }
+
+    var resTelefono = validarTelefono(document.getElementById("telefono").value);
+    if(!resTelefono.valido){ mostrarErrorCampo("telefono","errorTelefono",resTelefono.mensaje); esValido = false; }
+    else { ocultarErrorCampo("telefono","errorTelefono"); valores.telefono = document.getElementById("telefono").value.trim(); }
+
+    var resEmail = validarEmail(document.getElementById("email").value);
+    if(!resEmail.valido){ mostrarErrorCampo("email","errorEmail",resEmail.mensaje); esValido = false; }
+    else { ocultarErrorCampo("email","errorEmail"); valores.email = document.getElementById("email").value.trim(); }
+
+    var resFecha = validarFechaNacimiento(document.getElementById("fechaNacimiento").value);
+    if(!resFecha.valido){ mostrarErrorCampo("fechaNacimiento","errorFechaNacimiento",resFecha.mensaje); esValido = false; }
+    else { ocultarErrorCampo("fechaNacimiento","errorFechaNacimiento"); valores.fechaNacimiento = document.getElementById("fechaNacimiento").value; }
+
+    var resEstadoCivil = validarEstadoCivil(document.getElementById("estadoCivil").value);
+    if(!resEstadoCivil.valido){ mostrarErrorCampo("estadoCivil","errorEstadoCivil",resEstadoCivil.mensaje); esValido = false; }
+    else { ocultarErrorCampo("estadoCivil","errorEstadoCivil"); valores.estadoCivil = document.getElementById("estadoCivil").value; }
+
+    var resComentarios = validarComentarios(document.getElementById("comentarios").value);
+    if(!resComentarios.valido){ mostrarErrorCampo("comentarios","errorComentarios",resComentarios.mensaje); esValido = false; }
+    else { ocultarErrorCampo("comentarios","errorComentarios"); valores.comentarios = document.getElementById("comentarios").value.trim(); }
+
+    return {esValido: esValido, valores: valores};
+  }
+
+  /* ========================================================
+     GUARDAR REGISTRO (con detección de duplicados)
+  ======================================================== */
+  function guardarRegistroDefinitivo(valores){
+    var registros = obtenerRegistros();
+    var indiceExistente = -1;
+    for(var i = 0; i < registros.length; i++){
+      if(normalizarRut(registros[i].rut) === normalizarRut(valores.rut)){
+        indiceExistente = i;
+        break;
+      }
+    }
+    if(indiceExistente === -1){
+      registros.push(valores);
+    } else {
+      registros[indiceExistente] = valores;
+    }
+    guardarRegistros(registros);
+  }
+
+  document.getElementById("formFicha").addEventListener("submit", function(e){
+    e.preventDefault();
+    ocultarAviso();
+
+    var resultado = validarFormularioCompleto();
+    if(!resultado.esValido){
+      mostrarAviso("Existen errores en el formulario. Revise los campos marcados.", "error");
+      return;
+    }
+
+    var registros = obtenerRegistros();
+    var existe = false;
+    for(var i = 0; i < registros.length; i++){
+      if(normalizarRut(registros[i].rut) === normalizarRut(resultado.valores.rut)){
+        existe = true;
+        break;
+      }
+    }
+
+    if(existe){
+      mostrarConfirmacion(
+        "El registro ya existe. ¿Desea sobrescribirlo?",
+        function(){
+          guardarRegistroDefinitivo(resultado.valores);
+          mostrarAviso("Registro sobrescrito correctamente.", "exito");
+        },
+        function(){
+          mostrarAviso("Operación cancelada. El registro existente no fue modificado.", "error");
+        }
+      );
+    } else {
+      guardarRegistroDefinitivo(resultado.valores);
+      mostrarAviso("Registro guardado correctamente.", "exito");
+    }
+  });
+
+  /* ========================================================
+     LIMPIAR FORMULARIO
+  ======================================================== */
+  function formularioTieneDatos(){
+    var ids = ["rut","nombres","apellidos","direccion","ciudad","telefono","email","fechaNacimiento","estadoCivil","comentarios"];
+    for(var i = 0; i < ids.length; i++){
+      if(document.getElementById(ids[i]).value.trim() !== "") return true;
+    }
+    return false;
+  }
+
+  function limpiarCamposFormulario(){
+    document.getElementById("formFicha").reset();
+    contadorComentarios.textContent = "0 / 500 caracteres";
+    var idsCampos = ["rut","nombres","apellidos","direccion","ciudad","telefono","email","fechaNacimiento","estadoCivil","comentarios"];
+    var idsErrores = ["errorRut","errorNombres","errorApellidos","errorDireccion","errorCiudad","errorTelefono","errorEmail","errorFechaNacimiento","errorEstadoCivil","errorComentarios"];
+    for(var i = 0; i < idsCampos.length; i++){
+      ocultarErrorCampo(idsCampos[i], idsErrores[i]);
+    }
+    ocultarAviso();
+  }
+
+  document.getElementById("btnLimpiar").addEventListener("click", function(){
+    if(!formularioTieneDatos()){
+      limpiarCamposFormulario();
+      return;
+    }
+    mostrarConfirmacion(
+      "¿Está seguro de que desea limpiar el formulario?",
+      function(){ limpiarCamposFormulario(); },
+      function(){ /* cancelar: no se modifica nada */ }
+    );
+  });
+
+  /* ========================================================
+     CERRAR FORMULARIO
+  ======================================================== */
+  document.getElementById("btnCerrar").addEventListener("click", function(){
+    mostrarConfirmacion(
+      "¿Está seguro de que desea salir?",
+      function(){
+        limpiarCamposFormulario();
+        document.getElementById("mensajeBusqueda").classList.add("oculto");
+        document.getElementById("resultadosBusqueda").innerHTML = "";
+        document.getElementById("apellidoBusqueda").value = "";
+        pantallaFormulario.classList.add("oculto");
+        pantallaInicial.classList.remove("oculto");
+      },
+      function(){ /* cancelar: permanece en el formulario */ }
+    );
+  });
+
+  /* ========================================================
+     BÚSQUEDA POR APELLIDO
+  ======================================================== */
+  var mensajeBusqueda = document.getElementById("mensajeBusqueda");
+  var resultadosBusqueda = document.getElementById("resultadosBusqueda");
+
+  var ETIQUETAS_ESTADO_CIVIL = {
+    soltero: "Soltero/a",
+    casado: "Casado/a",
+    divorciado: "Divorciado/a",
+    viudo: "Viudo/a"
+  };
+
+  function escaparHtml(texto){
+    var div = document.createElement("div");
+    div.textContent = texto;
+    return div.innerHTML;
+  }
+
+  function realizarBusqueda(){
+    resultadosBusqueda.innerHTML = "";
+    var termino = document.getElementById("apellidoBusqueda").value.trim();
+
+    if(termino === ""){
+      mensajeBusqueda.textContent = "Ingrese un apellido para realizar la búsqueda.";
+      mensajeBusqueda.classList.remove("oculto");
+      return;
+    }
+
+    var registros = obtenerRegistros();
+    var terminoNormalizado = termino.toLowerCase();
+    var encontrados = registros.filter(function(reg){
+      return reg.apellidos.toLowerCase().indexOf(terminoNormalizado) !== -1;
+    });
+
+    if(encontrados.length === 0){
+      mensajeBusqueda.textContent = "No se encontraron registros para el apellido ingresado.";
+      mensajeBusqueda.classList.remove("oculto");
+      return;
+    }
+
+    mensajeBusqueda.classList.add("oculto");
+    mensajeBusqueda.textContent = "";
+
+    encontrados.forEach(function(reg){
+      var item = document.createElement("div");
+      item.className = "resultado-item";
+      item.innerHTML =
+        "<strong>" + escaparHtml(reg.nombres) + " " + escaparHtml(reg.apellidos) + "</strong>" +
+        "<p>RUT: " + escaparHtml(reg.rut) + "</p>" +
+        "<p>Fecha de nacimiento: " + escaparHtml(reg.fechaNacimiento) + " · Estado civil: " + escaparHtml(ETIQUETAS_ESTADO_CIVIL[reg.estadoCivil] || reg.estadoCivil) + "</p>" +
+        "<p>Dirección: " + escaparHtml(reg.direccion) + ", " + escaparHtml(reg.ciudad) + "</p>" +
+        "<p>Teléfono: " + escaparHtml(reg.telefono) + " · Email: " + escaparHtml(reg.email) + "</p>" +
+        (reg.comentarios ? "<p>Comentarios: " + escaparHtml(reg.comentarios) + "</p>" : "");
+      resultadosBusqueda.appendChild(item);
+    });
+  }
+
+  document.getElementById("btnBuscar").addEventListener("click", realizarBusqueda);
+  document.getElementById("apellidoBusqueda").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      realizarBusqueda();
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
